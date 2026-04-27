@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Reset</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h2>🔐 Reset Password</h2>
+            <p class="subtitle">Enter your email and new password</p>
+            
+            <form id="resetForm">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        placeholder="Enter your registered email"
+                        required 
+                    />
+                    <small class="error" id="emailError"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">New Password</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        placeholder="Minimum 8 characters"
+                        minlength="8"
+                        required 
+                    />
+                    <small class="hint" id="passwordHint">Password must contain uppercase, lowercase, and numbers</small>
+                    <small class="error" id="passwordError"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input 
+                        type="password" 
+                        id="confirmPassword" 
+                        placeholder="Re-enter your password"
+                        minlength="8"
+                        required 
+                    />
+                    <small class="error" id="confirmError"></small>
+                </div>
+
+                <div class="password-strength">
+                    <span>Password Strength: <span id="strengthLevel" class="strength-weak">Weak</span></span>
+                    <div class="strength-bar">
+                        <div id="strengthFill" class="strength-fill"></div>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-primary">Reset Password</button>
+                <div id="successMsg" class="success-message" style="display: none;">
+                    ✓ Password reset successfully!
+                </div>
+                <div id="errorMsg" class="error-message" style="display: none;">
+                    ✗ Password reset failed. Please try again.
+                </div>
+            </form>
+
+            <p class="footer-text">
+                Remember your password? <a href="index.html">Go back to profile</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById("resetForm");
+        const passwordInput = document.getElementById("password");
+        const confirmInput = document.getElementById("confirmPassword");
+        const strengthLevel = document.getElementById("strengthLevel");
+        const strengthFill = document.getElementById("strengthFill");
+        const submitBtn = document.getElementById("submitBtn");
+
+        // Password strength checker
+        function checkPasswordStrength(password) {
+            let strength = 0;
+            if (password.length >= 8) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[a-z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+            return strength;
+        }
+
+        function updateStrengthMeter(password) {
+            const strength = checkPasswordStrength(password);
+            const strengthTexts = ["Weak", "Fair", "Good", "Strong", "Very Strong"];
+            const strengthClasses = ["strength-weak", "strength-fair", "strength-good", "strength-strong", "strength-very-strong"];
+
+            strengthLevel.textContent = strengthTexts[strength] || "Weak";
+            strengthLevel.className = strengthClasses[strength] || "strength-weak";
+            strengthFill.style.width = ((strength + 1) * 20) + "%";
+
+            document.getElementById("passwordError").textContent = 
+                strength < 2 ? "Password is too weak" : "";
+        }
+
+        passwordInput.addEventListener("input", (e) => {
+            updateStrengthMeter(e.target.value);
+        });
+
+        function validateForm() {
+            let isValid = true;
+            const email = document.getElementById("email").value.trim();
+            const password = passwordInput.value;
+            const confirmPassword = confirmInput.value;
+
+            // Validate email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                document.getElementById("emailError").textContent = "Please enter a valid email";
+                isValid = false;
+            } else {
+                document.getElementById("emailError").textContent = "";
+            }
+
+            // Validate password strength
+            if (checkPasswordStrength(password) < 2) {
+                document.getElementById("passwordError").textContent = "Password must be stronger";
+                isValid = false;
+            } else {
+                document.getElementById("passwordError").textContent = "";
+            }
+
+            // Check if passwords match
+            if (password !== confirmPassword) {
+                document.getElementById("confirmError").textContent = "Passwords do not match";
+                isValid = false;
+            } else {
+                document.getElementById("confirmError").textContent = "";
+            }
+
+            return isValid;
+        }
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            if (!validateForm()) return;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Resetting...";
+            document.getElementById("errorMsg").style.display = "none";
+
+            try {
+                const response = await fetch("http://localhost:3000/api/reset", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: document.getElementById("email").value.trim(),
+                        password: passwordInput.value
+                    })
+                });
+
+                if (response.ok) {
+                    document.getElementById("successMsg").style.display = "block";
+                    form.reset();
+                    updateStrengthMeter("");
+                    setTimeout(() => {
+                        window.location.href = "index.html";
+                    }, 2000);
+                } else {
+                    document.getElementById("errorMsg").style.display = "block";
+                }
+            } catch (error) {
+                console.error("Error:", error);
+                document.getElementById("errorMsg").style.display = "block";
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Reset Password";
+            }
+        });
+    </script>
+</body>
+</html>
